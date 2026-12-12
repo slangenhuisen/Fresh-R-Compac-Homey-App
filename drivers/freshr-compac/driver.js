@@ -2,6 +2,8 @@
 
 const Homey = require('homey');
 
+const { validate } = require('../../lib/diagnostics');
+
 class FreshRDriver extends Homey.Driver {
 
   async onInit() {
@@ -14,8 +16,8 @@ class FreshRDriver extends Homey.Driver {
     session.setHandler('connect', async (data) => {
       ipAddress = data.ip.trim();
 
-      // Validate by fetching /diagnostics
-      await this._fetchDiagnostics(ipAddress);
+      // Validate by fetching /diagnostics and checking the protocol version
+      validate(await this._fetchDiagnostics(ipAddress));
       return true;
     });
 

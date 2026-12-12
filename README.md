@@ -8,17 +8,17 @@ Monitor your [Fresh-R Compac](https://www.fresh-r.com) ventilation unit from Hom
 
 | Capability | Description | Unit |
 |---|---|---|
-| Heat Recovery Efficiency | Calculated efficiency: (T4−T3) / (T1−T3) × 100 | % |
-| Ventilation Mode | Current operating mode (Auto, Level 1–3, Off) | — |
+| Heat Recovery Efficiency | Calculated efficiency: (T4−T2) / (T1−T2) × 100 | % |
+| Ventilation Mode | Current operating mode (Manual, Auto) | — |
 | CO₂ | Carbon dioxide level | ppm |
-| Humidity | Supply air relative humidity | % |
+| Humidity (room air) | Relative humidity at the unit's sensor, in the extract air stream | % |
 | Extract Air Temperature (T1) | Air extracted from the room | °C |
-| Exhaust Air Temperature (T2) | Air leaving the unit to outside | °C |
-| Outdoor Air Temperature (T3) | Fresh outdoor air entering the unit | °C |
+| Outdoor Air Temperature (T2) | Fresh outdoor air entering the unit | °C |
+| Exhaust Air Temperature (T3) | Air leaving the unit to outside | °C |
 | Supply Air Temperature (T4) | Filtered air supplied into the room | °C |
-| Room Temperature | Temperature measured at the unit | °C |
-| Dew Point | Dew point of supply air | °C |
-| Fan 1 Speed (PWM) | Fan 1 duty cycle | % |
+| Room Air Temperature (sensor) | Temperature at the CO₂/humidity sensor, in the extract air stream | °C |
+| Dew Point (room air) | Dew point at the CO₂/humidity sensor | °C |
+| Fan 1 Speed (PWM) | Fan 1 duty cycle (raw 0–1023 scaled to %) | % |
 | Fan 2 Speed (PWM) | Fan 2 duty cycle | % |
 | Fan 1 Speed (RPM) | Fan 1 rotational speed | rpm |
 | Fan 2 Speed (RPM) | Fan 2 rotational speed | rpm |
@@ -56,6 +56,10 @@ Monitor your [Fresh-R Compac](https://www.fresh-r.com) ventilation unit from Hom
 homey-freshr/
 ├── app.js                                      # App entry point
 ├── app.json                                    # App manifest (capabilities, driver, settings)
+├── lib/
+│   └── diagnostics.js                          # /diagnostics protocol parser
+├── test/
+│   └── diagnostics.test.js                     # Parser tests (npm test)
 ├── package.json
 ├── assets/
 │   └── images/
@@ -114,7 +118,7 @@ homey app install
 
 1. Open the **Homey app** on your phone or tablet
 2. Go to **Devices** → **+** → search for **Fresh-R Compac**
-3. Enter the **IP address** of your Fresh-R unit (e.g. `192.168.1.130`)
+3. Enter the **IP address** of your Fresh-R unit (e.g. `192.168.1.50`)
 4. Homey will connect to the device and add it
 
 ---
@@ -125,7 +129,7 @@ After pairing, open the device settings in the Homey app to adjust:
 
 | Setting | Default | Description |
 |---|---|---|
-| IP Address | `192.168.1.130` | Local IP of the Fresh-R unit |
+| IP Address | set during pairing | Local IP of the Fresh-R unit |
 | Poll Interval | `30` seconds | How often Homey fetches data (10–300 s) |
 
 Changing either setting takes effect immediately without restarting the app.
@@ -134,28 +138,46 @@ Changing either setting takes effect immediately without restarting the app.
 
 ## How it works
 
-The Fresh-R Compac exposes a local HTTP endpoint at `http://<ip>/diagnostics` that returns a JSON array of 32 integer values (as strings). The app polls this endpoint on a configurable interval and maps each array index to a Homey capability:
+The Fresh-R Compac exposes a local HTTP endpoint at `http://<ip>/diagnostics` that returns a JSON array of integer values (as strings). The app polls this endpoint on a configurable interval and converts it in [`lib/diagnostics.js`](lib/diagnostics.js).
 
-| Index | Raw value example | Capability | Conversion |
-|---|---|---|---|
-| 0 | `8` | Ventilation Mode | `8` = Auto |
-| 1 | `208` | Extract Air Temp (T1) | ÷ 10 → 20.8 °C |
-| 2 | `207` | Exhaust Air Temp (T2) | ÷ 10 → 20.7 °C |
-| 3 | `208` | Outdoor Air Temp (T3) | ÷ 10 → 20.8 °C |
-| 4 | `205` | Supply Air Temp (T4) | ÷ 10 → 20.5 °C |
-| 5 | `2` | Balance Temp | direct → 2 °C |
-| 6 | `856` | CO₂ | direct → 856 ppm |
-| 7 | `212` | Room Temperature | ÷ 10 → 21.2 °C |
-| 8 | `5006` | Humidity | ÷ 100 → 50.06 % |
-| 9 | `97` | Dew Point | ÷ 10 → 9.7 °C |
-| 10 | `115` | Fan 1 PWM | ÷ 10 → 11.5 % |
-| 11 | `27` | Fan 2 PWM | ÷ 10 → 2.7 % |
-| 12 | `1259` | Fan 1 RPM | direct → 1259 rpm |
-| 13 | `776` | Fan 2 RPM | direct → 776 rpm |
-| 14 | `1025` | Airflow | calibrated → 30.8 m³/h |
-| 15 | `0` | Heater Temp In | direct → 0 °C |
-| 16 | `0` | Heater Temp Out | direct → 0 °C |
-| 17 | `0` | Heater Power | direct → 0 W |
+Element 0 is the **protocol version**. The app supports version `8` and marks the device unavailable for any other version, so a firmware change can't silently produce wrong values. The column names and conversions come from the protocol table embedded in the device's own web interface (`http://<ip>/main`).
+
+T1–T4 are generic sensor names in the firmware. Their physical position matches the vendor's dashboard code (t1 indoor, t2 outdoor, t3 exhaust, t4 supply). Cold-weather readings confirm it: the extract-side temperature drop (T1−T3) equals the supply-side rise (T4−T2).
+
+Example values below are from a cold day (2026-12-12):
+
+| Index | Device name | Raw example | Capability | Conversion |
+|---|---|---|---|---|
+| 0 | protocol version | `8` | — | must be `8` |
+| 1 | T1 | `197` | Extract Air Temp (T1) | ÷ 10 → 19.7 °C |
+| 2 | T2 | `116` | Outdoor Air Temp (T2) | ÷ 10 → 11.6 °C |
+| 3 | T3 | `141` | Exhaust Air Temp (T3) | ÷ 10 → 14.1 °C |
+| 4 | T4 | `173` | Supply Air Temp (T4) | ÷ 10 → 17.3 °C |
+| 5 | Tbal | `-1` | — (meaning unknown) | integer °C |
+| 6 | CO2 | `625` | CO₂ | direct → 625 ppm |
+| 7 | T sh | `193` | Room Air Temperature (sensor) | ÷ 10 → 19.3 °C |
+| 8 | hum sh | `4926` | Humidity (room air) | ÷ 100 → 49.26 % |
+| 9 | dp sh | `76` | Dew Point (room air) | ÷ 10 → 7.6 °C |
+| 10 | fan1 pwm | `49` | Fan 1 PWM | ÷ 10.23 → 4.8 % |
+| 11 | fan2 pwm | `18` | Fan 2 PWM | ÷ 10.23 → 1.8 % |
+| 12 | fan1 rpm | `911` | Fan 1 RPM | direct |
+| 13 | fan2 rpm | `704` | Fan 2 RPM | direct |
+| 14 | flow | `812` | Airflow | if > 200: (raw − 700) / 30 + 20 → 23.7 m³/h |
+| 15 | htrTempIn | `0` | Heater Temp In | ÷ 10 |
+| 16 | htrTempOut | `0` | Heater Temp Out | ÷ 10 |
+| 17 | htrPower | `0` | Heater Power | ÷ 10 |
+| 18 | mode | `1` | Ventilation Mode | `0` = Manual, `1` = Auto |
+| 19–30 | D1/D4/D5 ST10.0, ST02.5, ST01.0, NM00.3 | `0`–`3` | — (not yet exposed) | probably particulate matter |
+
+> **Security note:** the device's `/info` endpoint returns the configured Wi-Fi credentials without authentication. This app never calls it. Consider placing the unit on an isolated IoT or guest network.
+
+### Running the tests
+
+```bash
+npm test
+```
+
+The tests in `test/` use real device responses as fixtures and check the mapping, including the T2/T3 heat-balance check.
 
 ---
 

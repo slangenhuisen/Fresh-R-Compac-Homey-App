@@ -1,6 +1,6 @@
 {
   "id": "com.freshr.compac",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "compatibility": ">=5.0.0",
   "sdk": 3,
   "name": {
@@ -38,11 +38,8 @@
       "title": { "en": "Ventilation Mode" },
       "icon": "/assets/capability_icons/fan.svg",
       "values": [
-        { "id": "0",  "title": { "en": "Off" } },
-        { "id": "1",  "title": { "en": "Level 1" } },
-        { "id": "2",  "title": { "en": "Level 2" } },
-        { "id": "3",  "title": { "en": "Level 3" } },
-        { "id": "8",  "title": { "en": "Auto" } }
+        { "id": "manual", "title": { "en": "Manual" } },
+        { "id": "auto",   "title": { "en": "Auto" } }
       ],
       "getable": true,
       "setable": false
@@ -60,7 +57,7 @@
     },
     "measure_temperature_t2": {
       "type": "number",
-      "title": { "en": "Exhaust Air Temperature (T2)" },
+      "title": { "en": "Outdoor Air Temperature (T2)" },
       "icon": "/assets/capability_icons/thermometer.svg",
       "units": { "en": "°C" },
       "decimals": 1,
@@ -71,7 +68,7 @@
     },
     "measure_temperature_t3": {
       "type": "number",
-      "title": { "en": "Outdoor Air Temperature (T3)" },
+      "title": { "en": "Exhaust Air Temperature (T3)" },
       "icon": "/assets/capability_icons/thermometer.svg",
       "units": { "en": "°C" },
       "decimals": 1,
@@ -93,7 +90,7 @@
     },
     "measure_temperature_supply": {
       "type": "number",
-      "title": { "en": "Room Temperature" },
+      "title": { "en": "Room Air Temperature (sensor)" },
       "icon": "/assets/capability_icons/thermometer.svg",
       "units": { "en": "°C" },
       "decimals": 1,
@@ -104,7 +101,7 @@
     },
     "measure_dewpoint": {
       "type": "number",
-      "title": { "en": "Dew Point" },
+      "title": { "en": "Dew Point (room air)" },
       "icon": "/assets/capability_icons/dewpoint.svg",
       "units": { "en": "°C" },
       "decimals": 1,
@@ -219,9 +216,10 @@
       "icon": "/drivers/freshr-compac/assets/icon.svg",
       "class": "fan",
       "capabilities": [
-        "measure_efficiency",
-        "ventilation_mode",
         "measure_co2",
+        "measure_efficiency",
+        "measure_flow",
+        "ventilation_mode",
         "measure_humidity",
         "measure_temperature_supply",
         "measure_temperature_t1",
@@ -233,7 +231,6 @@
         "measure_fan2_rpm",
         "measure_fan1_pwm",
         "measure_fan2_pwm",
-        "measure_flow",
         "measure_heater_temp_in",
         "measure_heater_temp_out",
         "measure_heater_power"
@@ -243,7 +240,7 @@
           "id": "ip_address",
           "type": "text",
           "label": { "en": "IP Address" },
-          "value": "192.168.1.130",
+          "value": "",
           "hint": { "en": "The local IP address of your Fresh-R Compac unit" }
         },
         {
@@ -256,6 +253,11 @@
           "hint": { "en": "How often to fetch data from the device (10–300 seconds)" }
         }
       ],
+      "capabilitiesOptions": {
+        "measure_humidity": {
+          "title": { "en": "Humidity (room air)" }
+        }
+      },
       "pair": [
         {
           "id": "start"
