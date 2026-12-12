@@ -2,7 +2,7 @@
 
 const Homey = require('homey');
 
-const { parseDiagnostics } = require('../../lib/diagnostics');
+const { parseDiagnostics, PM_CAPABILITIES } = require('../../lib/diagnostics');
 
 class FreshRDevice extends Homey.Device {
 
@@ -61,12 +61,30 @@ class FreshRDevice extends Homey.Device {
       .then((values) => {
         const parsed = parseDiagnostics(values);
         this.setAvailable().catch(this.error);
-        this._updateCapabilities(parsed);
+        return this._addDetectedParticulateSensors(parsed)
+          .catch((err) => this.log(`Failed to add particulate capabilities: ${err.message}`))
+          .then(() => this._updateCapabilities(parsed));
       })
       .catch((err) => {
         this.log(`Poll error: ${err.message}`);
         this.setUnavailable(err.message).catch(this.error);
       });
+  }
+
+  // Particulate sensors are optional hardware. A sensor's capabilities are
+  // added once it reports any non-zero value, and are kept afterwards.
+  async _addDetectedParticulateSensors(parsed) {
+    for (const group of PM_CAPABILITIES) {
+      const missing = group.capabilities.filter((cap) => !this.hasCapability(cap.id));
+      if (missing.length === 0) continue;
+      if (!group.capabilities.some((cap) => parsed[cap.id] > 0)) continue;
+
+      this.log(`Particulate sensor detected: ${group.sensor}`);
+      for (const cap of missing) {
+        await this.addCapability(cap.id);
+        await this.setCapabilityOptions(cap.id, { title: { en: cap.title } });
+      }
+    }
   }
 
   _updateCapabilities(parsed) {

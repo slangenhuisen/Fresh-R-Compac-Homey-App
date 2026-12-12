@@ -26,6 +26,10 @@ Monitor your [Fresh-R Compac](https://www.fresh-r.com) ventilation unit from Hom
 | Heater Temperature In | Inlet temperature of the heater | °C |
 | Heater Temperature Out | Outlet temperature of the heater | °C |
 | Heater Power | Heater power consumption | W |
+| PM10 / PM2.5 / PM1 (indoor, outdoor, supply) | Particulate matter, per sensor location ¹ | µg/m³ |
+| Particles ≥0.3 µm (indoor, outdoor, supply) | Particle count, per sensor location ¹ | /0.1 L |
+
+¹ Particulate sensors are optional hardware. A sensor location's four capabilities are added automatically the first time that sensor reports a non-zero value.
 
 ---
 
@@ -167,7 +171,12 @@ Example values below are from a cold day (2026-12-12):
 | 16 | htrTempOut | `0` | Heater Temp Out | ÷ 10 |
 | 17 | htrPower | `0` | Heater Power | ÷ 10 |
 | 18 | mode | `1` | Ventilation Mode | `0` = Manual, `1` = Auto |
-| 19–30 | D1/D4/D5 ST10.0, ST02.5, ST01.0, NM00.3 | `0`–`3` | — (not yet exposed) | probably particulate matter |
+| 19–21 | D1/D4/D5 ST10.0 | `3`, `0`, `0` | PM10 (indoor/outdoor/supply) | direct, µg/m³ |
+| 22–24 | D1/D4/D5 ST02.5 | `0` | PM2.5 (indoor/outdoor/supply) | direct, µg/m³ |
+| 25–27 | D1/D4/D5 ST01.0 | `0` | PM1 (indoor/outdoor/supply) | direct, µg/m³ |
+| 28–30 | D1/D4/D5 NM00.3 | `0` | Particles ≥0.3 µm (indoor/outdoor/supply) | direct, count per 0.1 L |
+
+Particulate sensor locations follow the vendor dashboard: D1 indoor, D4 outdoor (before the filter), D5 supply (after the filter). The vendor itself compares D4 with D5 to show the filter's effect.
 
 > **Security note:** the device's `/info` endpoint returns the configured Wi-Fi credentials without authentication. This app never calls it. Consider placing the unit on an isolated IoT or guest network.
 

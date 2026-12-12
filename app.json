@@ -1,6 +1,6 @@
 {
   "id": "com.freshr.compac",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "compatibility": ">=5.0.0",
   "sdk": 3,
   "name": {
@@ -43,6 +43,17 @@
       ],
       "getable": true,
       "setable": false
+    },
+    "measure_particles_03": {
+      "type": "number",
+      "title": { "en": "Particles ≥0.3 µm" },
+      "icon": "/assets/capability_icons/particles.svg",
+      "units": { "en": "/0.1 L" },
+      "decimals": 0,
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor"
     },
     "measure_temperature_t1": {
       "type": "number",
